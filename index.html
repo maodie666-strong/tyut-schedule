@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>太理课表</title>
+
+  <!-- iOS Safari PWA 配置 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="太理课表" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#ffffff" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <!-- 主题变量（后续定制配色和风格只需修改 theme.css） -->
+  <link rel="stylesheet" href="./styles/theme.css?v=6" />
+  <!-- 结构与布局样式 -->
+  <link rel="stylesheet" href="./styles/layout.css?v=6" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 双层小猫背景：边缘色无缝扩图填充 + 视觉中心原比例完整小猫 -->
+    <div class="cat-backdrop" aria-hidden="true">
+      <div id="catBgA" class="cat-bg-layer is-visible">
+        <img class="cat-photo" alt="" />
+      </div>
+      <div id="catBgB" class="cat-bg-layer">
+        <img class="cat-photo" alt="" />
+      </div>
+    </div>
+
+    <!-- 顶部导航栏 -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="header-left">
+          <button id="weekPickerBtn" class="week-title-btn" type="button" aria-label="切换周次">
+            <span id="weekTitleText">第13周</span>
+            <svg class="icon-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <span id="currentWeekBadge" class="status-pill" hidden>本周</span>
+        </div>
+
+        <div class="header-right">
+          <div class="segmented-control" role="tablist" aria-label="视图切换">
+            <button id="viewDayBtn" class="seg-btn" type="button" role="tab" aria-selected="false">日</button>
+            <button id="viewWeekBtn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">周</button>
+          </div>
+          <button id="shuffleCatBtn" class="icon-btn cat-shuffle-btn" type="button" aria-label="随机换一只小猫" title="随机换一只小猫">
+            <span aria-hidden="true">🐱</span>
+          </button>
+          <button id="addCourseBtn" class="icon-btn" type="button" aria-label="添加课程" title="添加课程">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+          <button id="moreBtn" class="icon-btn" type="button" aria-label="更多设置" title="更多设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 横向周次条（第12周 ~ 第19周） -->
+      <nav id="weekStrip" class="week-strip" aria-label="周次导航"></nav>
+
+      <!-- 实时上课/下节课状态提示条 -->
+      <div id="nextClassBar" class="next-class-bar"></div>
+    </header>
+
+    <!-- 主内容区域：周视图 / 日视图 -->
+    <main id="mainContent" class="main-content">
+      <!-- 周视图 -->
+      <section id="weekView" class="week-view" aria-label="周课表">
+        <div id="weekdayHeader" class="weekday-header"></div>
+        <div id="timetableScroll" class="timetable-scroll">
+          <div id="timetableGrid" class="timetable-grid"></div>
+        </div>
+      </section>
+
+      <!-- 日视图 -->
+      <section id="dayView" class="day-view" aria-label="日课表" hidden>
+        <div id="dayTabs" class="day-tabs"></div>
+        <div id="dayCourseList" class="day-course-list"></div>
+      </section>
+    </main>
+
+    <!-- 回到本周浮动按钮（非本周时显示） -->
+    <button id="backToCurrentBtn" class="fab-current" type="button" hidden>回本周</button>
+  </div>
+
+  <!-- 课程详情弹窗 (Bottom Sheet) -->
+  <div id="detailModal" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="detailTitle" class="sheet-title">课程详情</h2>
+        <button class="sheet-close" type="button" data-close-modal="detailModal" aria-label="关闭">✕</button>
+      </div>
+      <div id="detailBody" class="sheet-body"></div>
+      <div class="sheet-footer">
+        <button id="deleteCourseBtn" class="btn btn-danger" type="button">删除</button>
+        <button id="editCourseBtn" class="btn btn-primary" type="button">编辑课程</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加 / 编辑课程弹窗 -->
+  <div id="editorModal" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="editorTitle" class="sheet-title">编辑课程</h2>
+        <button class="sheet-close" type="button" data-close-modal="editorModal" aria-label="关闭">✕</button>
+      </div>
+      <form id="courseForm" class="sheet-body form-stack">
+        <input type="hidden" id="fieldId" />
+        <label class="form-field">
+          <span class="form-label">课程名称</span>
+          <input id="fieldName" class="form-input" type="text" required placeholder="例如：空气动力学A" />
+        </label>
+        <label class="form-field">
+          <span class="form-label">上课地点</span>
+          <input id="fieldLocation" class="form-input" type="text" required placeholder="例如：明向行远楼A402" />
+        </label>
+        <div class="form-row-3">
+          <label class="form-field">
+            <span class="form-label">星期</span>
+            <select id="fieldDay" class="form-input">
+              <option value="1">周一</option>
+              <option value="2">周二</option>
+              <option value="3">周三</option>
+              <option value="4">周四</option>
+              <option value="5">周五</option>
+              <option value="6">周六</option>
+              <option value="7">周日</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span class="form-label">开始节次</span>
+            <select id="fieldStartPeriod" class="form-input"></select>
+          </label>
+          <label class="form-field">
+            <span class="form-label">结束节次</span>
+            <select id="fieldEndPeriod" class="form-input"></select>
+          </label>
+        </div>
+        <div class="form-field">
+          <span class="form-label">上课周次（点击选择）</span>
+          <div id="fieldWeeksGrid" class="weeks-selector"></div>
+        </div>
+        <div class="form-field">
+          <span class="form-label">色块分组（便于区分课程）</span>
+          <div id="fieldColorGrid" class="color-selector"></div>
+        </div>
+        <label class="form-field">
+          <span class="form-label">备注（可选）</span>
+          <input id="fieldNote" class="form-input" type="text" placeholder="教师、考试提醒或实验分组等" />
+        </label>
+        <div class="sheet-footer">
+          <button class="btn btn-secondary" type="button" data-close-modal="editorModal">取消</button>
+          <button class="btn btn-primary" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 更多与设置弹窗 -->
+  <div id="settingsModal" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="settingsTitle" class="sheet-title">设置与工具</h2>
+        <button class="sheet-close" type="button" data-close-modal="settingsModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet-body settings-list">
+        <label class="setting-item">
+          <div>
+            <div class="setting-title">显示「非本周」课程</div>
+            <div class="setting-desc">以灰底占位显示第12-19周内其他周次的课程</div>
+          </div>
+          <input id="toggleNonCurrent" class="switch-input" type="checkbox" />
+        </label>
+
+        <label class="setting-item">
+          <div>
+            <div class="setting-title">显示周末（周六、周日）</div>
+            <div class="setting-desc">关闭后周一至周五每列更宽，课程文字更清晰</div>
+          </div>
+          <input id="toggleWeekend" class="switch-input" type="checkbox" checked />
+        </label>
+
+        <div class="setting-item setting-range-item">
+          <div class="setting-range-header">
+            <div>
+              <div class="setting-title">日夜间模式</div>
+              <div class="setting-desc">默认跟随系统自动切换深浅色</div>
+            </div>
+          </div>
+          <div class="mode-segmented" role="radiogroup" aria-label="日夜间模式">
+            <button type="button" class="mode-btn is-active" data-color-mode="system">跟随系统</button>
+            <button type="button" class="mode-btn" data-color-mode="light">浅色</button>
+            <button type="button" class="mode-btn" data-color-mode="dark">深色</button>
+          </div>
+        </div>
+
+        <div class="setting-item setting-range-item">
+          <div class="setting-range-header">
+            <div>
+              <div class="setting-title">课表卡片不透明度</div>
+              <div class="setting-desc">调低更通透（可透出小猫），调高字迹更扎实</div>
+            </div>
+            <span id="cardOpacityValue" class="setting-value">72%</span>
+          </div>
+          <input id="cardOpacityRange" class="range-input" type="range" min="35" max="100" step="1" value="72" />
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <button id="exportIcsBtn" class="setting-action-btn" type="button">
+          <div>
+            <div class="setting-title">导出为 iOS 日历 (.ics)</div>
+            <div class="setting-desc">可一键导入 iPhone 系统日历，开启原生上课提醒</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+
+        <button id="resetDataBtn" class="setting-action-btn is-danger" type="button">
+          <div>
+            <div class="setting-title">恢复默认课表数据</div>
+            <div class="setting-desc">清除手动修改，重置为第12-19周初始课表</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+
+        <div class="ios-install-tip">
+          <strong>添加到 iPhone 主屏幕：</strong>
+          用 Safari 打开本页面 → 点击底部「分享」按钮 → 选择「添加到主屏幕」，即可像原生 App 一样全屏离线使用。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./js/app.js?v=6"></script>
+</body>
+</html>

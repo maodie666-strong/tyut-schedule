@@ -1,0 +1,124 @@
+/**
+ * ============================================================================
+ * 主题与配色变量表 (Theme Tokens)
+ * ----------------------------------------------------------------------------
+ * 运行时会根据当前随机小猫（js/cat-themes.js）与当前日/夜间模式动态写入，
+ * 并通过 CSS @property + transition 实现背景边缘色与全站配色平滑渐变。
+ * ============================================================================
+ */
+
+@property --cat-edge-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e7d7cf;
+}
+
+@property --cat-edge-mid {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f1e9e5;
+}
+
+@property --cat-edge-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fbfbfc;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* 字体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  /* 主题平滑渐变时长 */
+  --theme-transition: 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 小猫边缘扩图色（由当前小猫图片上下边缘实时吸取） */
+  --cat-edge-top: #e7d7cf;
+  --cat-edge-mid: #f1e9e5;
+  --cat-edge-bottom: #fbfbfc;
+
+  /* 课表卡片可调不透明度（默认 72%） */
+  --card-opacity: 0.72;
+
+  /* 基础背景与磨砂表面 */
+  --bg-page: #f1e9e5;
+  --bg-surface: rgba(248, 244, 241, 0.72);
+  --bg-surface-strong: rgba(250, 247, 245, 0.84);
+  --bg-subtle: rgba(240, 232, 226, 0.78);
+  --bg-elevated: rgba(252, 249, 247, 0.95);
+  --bg-backdrop: rgba(15, 23, 42, 0.42);
+
+  /* 文字颜色 */
+  --text-primary: #221d1a;
+  --text-secondary: #4e443e;
+  --text-muted: #6e635c;
+  --text-on-accent: #ffffff;
+
+  /* 边框与分割线 */
+  --border-light: rgba(186, 162, 148, 0.52);
+  --border-grid: rgba(160, 145, 136, 0.26);
+  --divider-noon: rgba(214, 102, 102, 0.72);
+
+  /* 强调色 */
+  --accent: #97684e;
+  --accent-soft: rgba(235, 218, 208, 0.85);
+  --today-highlight: rgba(151, 104, 78, 0.16);
+  --danger: #dc2626;
+  --danger-soft: rgba(254, 226, 226, 0.9);
+
+  /* 圆角与阴影 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 10px rgba(24, 18, 14, 0.08);
+  --shadow-md: 0 8px 24px rgba(24, 18, 14, 0.18);
+
+  /* 课表尺寸 */
+  --time-col-width: 44px;
+  --slot-height: 58px;
+  --course-gap: 2px;
+
+  /* 非本周课程占位样式 */
+  --course-inactive-rgb: 236, 234, 232;
+  --course-inactive-fg: #665f5b;
+  --course-inactive-border: rgba(188, 182, 178, 0.50);
+
+  /* 课程卡片色板（RGB 三元组 + --card-opacity，支持实时调节课表透明度） */
+  --course-0-rgb: 244, 231, 224;
+  --course-0-fg: #3e2416;
+  --course-0-border: rgba(196, 156, 136, 0.72);
+
+  --course-1-rgb: 245, 238, 222;
+  --course-1-fg: #423313;
+  --course-1-border: rgba(200, 178, 132, 0.72);
+
+  --course-2-rgb: 245, 226, 230;
+  --course-2-fg: #451b24;
+  --course-2-border: rgba(204, 148, 160, 0.72);
+
+  --course-3-rgb: 232, 241, 226;
+  --course-3-fg: #213a15;
+  --course-3-border: rgba(162, 190, 144, 0.72);
+
+  --course-4-rgb: 237, 229, 244;
+  --course-4-fg: #2f1d42;
+  --course-4-border: rgba(174, 152, 198, 0.72);
+
+  --course-5-rgb: 224, 240, 238;
+  --course-5-fg: #143935;
+  --course-5-border: rgba(142, 190, 184, 0.72);
+
+  --course-6-rgb: 226, 235, 245;
+  --course-6-fg: #162c45;
+  --course-6-border: rgba(146, 172, 202, 0.72);
+}
+
+:root[data-theme="dark"] {
+  --bg-backdrop: rgba(0, 0, 0, 0.58);
+  --divider-noon: rgba(248, 113, 113, 0.65);
+  --danger: #f87171;
+  --danger-soft: rgba(127, 29, 29, 0.45);
+}
