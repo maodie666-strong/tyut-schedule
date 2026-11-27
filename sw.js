@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tyut-schedule-v9';
+const CACHE_NAME = 'tyut-schedule-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -6,12 +6,13 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './styles/theme.css?v=8',
-  './styles/layout.css?v=8',
+  './styles/theme.css?v=9',
+  './styles/layout.css?v=9',
   './js/schedule-data.js',
   './js/cat-themes.js',
   './js/custom-gallery.js',
-  './js/app.js?v=8',
+  './js/changelog.js',
+  './js/app.js?v=9',
   './assets/cats/cat-01.jpg',
   './assets/cats/cat-02.jpg',
   './assets/cats/cat-03.jpg',

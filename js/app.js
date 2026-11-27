@@ -10,9 +10,11 @@ import {
   deleteCustomTheme,
   processUploadedImage
 } from './custom-gallery.js';
+import { APP_VERSION, CHANGELOG } from './changelog.js';
 
 const STORAGE_KEY_COURSES = 'tyut_schedule_courses_v1';
 const STORAGE_KEY_PREFS = 'tyut_schedule_prefs_v1';
+const STORAGE_KEY_SEEN_VERSION = 'tyut_schedule_seen_version';
 
 // ============================================================================
 // 状态管理
@@ -210,6 +212,10 @@ const els = {
   modeBtns: document.querySelectorAll('[data-color-mode]'),
   openGalleryBtn: document.getElementById('openGalleryBtn'),
   gallerySummaryText: document.getElementById('gallerySummaryText'),
+  openChangelogBtn: document.getElementById('openChangelogBtn'),
+  changelogVersionBadge: document.getElementById('changelogVersionBadge'),
+  changelogUnreadDot: document.getElementById('changelogUnreadDot'),
+  moreUnreadDot: document.getElementById('moreUnreadDot'),
   exportIcsBtn: document.getElementById('exportIcsBtn'),
   resetDataBtn: document.getElementById('resetDataBtn'),
 
@@ -217,6 +223,10 @@ const els = {
   galleryCountHint: document.getElementById('galleryCountHint'),
   galleryFileInput: document.getElementById('galleryFileInput'),
   galleryGrid: document.getElementById('galleryGrid'),
+
+  changelogModal: document.getElementById('changelogModal'),
+  changelogSub: document.getElementById('changelogSub'),
+  changelogList: document.getElementById('changelogList'),
 
   toast: document.getElementById('toast')
 };
@@ -475,6 +485,40 @@ function renderGalleryModal() {
 
     els.galleryGrid.appendChild(item);
   }
+}
+
+// ============================================================================
+// 更新公告（轻量未读圆点提示，绝不自动弹屏打扰）
+// ============================================================================
+
+function syncChangelogIndicators() {
+  const seen = localStorage.getItem(STORAGE_KEY_SEEN_VERSION);
+  const hasUnread = seen !== APP_VERSION;
+  if (els.moreUnreadDot) els.moreUnreadDot.hidden = !hasUnread;
+  if (els.changelogUnreadDot) els.changelogUnreadDot.hidden = !hasUnread;
+  if (els.changelogVersionBadge) els.changelogVersionBadge.textContent = APP_VERSION;
+  if (els.changelogSub) els.changelogSub.textContent = `当前版本 ${APP_VERSION}`;
+}
+
+function openChangelogModal() {
+  localStorage.setItem(STORAGE_KEY_SEEN_VERSION, APP_VERSION);
+  syncChangelogIndicators();
+
+  els.changelogList.innerHTML = CHANGELOG.map((entry, idx) => `
+    <article class="changelog-entry ${idx === 0 ? 'is-latest' : ''}">
+      <div class="changelog-entry-head">
+        <div class="changelog-entry-ver">
+          <span>${escapeHtml(entry.version)} · ${escapeHtml(entry.title)}</span>
+        </div>
+        <span class="changelog-entry-date">${escapeHtml(entry.date)}</span>
+      </div>
+      <ul class="changelog-items">
+        ${entry.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+      </ul>
+    </article>
+  `).join('');
+
+  els.changelogModal.hidden = false;
 }
 
 function switchWeek(targetWeek) {
@@ -1079,6 +1123,11 @@ function bindEvents() {
     els.galleryModal.hidden = false;
   });
 
+  els.openChangelogBtn.addEventListener('click', () => {
+    els.settingsModal.hidden = true;
+    openChangelogModal();
+  });
+
   els.galleryFileInput.addEventListener('change', async () => {
     const files = [...(els.galleryFileInput.files || [])].filter((f) =>
       f.type.startsWith('image/')
@@ -1120,7 +1169,7 @@ function bindEvents() {
     });
   });
 
-  [els.detailModal, els.editorModal, els.settingsModal, els.galleryModal].forEach((backdrop) => {
+  [els.detailModal, els.editorModal, els.settingsModal, els.galleryModal, els.changelogModal].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.hidden = true;
     });
@@ -1222,6 +1271,7 @@ async function bootstrap() {
   bindEvents();
   applyCardOpacity(state.prefs.cardOpacity);
   syncModeButtons();
+  syncChangelogIndicators();
   state.customThemes = await loadCustomThemes();
   updateGallerySummary();
   await switchToRandomCat({ immediate: true });
