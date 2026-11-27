@@ -5,6 +5,11 @@ import {
   DEFAULT_COURSES
 } from './schedule-data.js';
 import { CAT_THEMES } from './cat-themes.js';
+import {
+  loadCustomThemes,
+  deleteCustomTheme,
+  processUploadedImage
+} from './custom-gallery.js';
 
 const STORAGE_KEY_COURSES = 'tyut_schedule_courses_v1';
 const STORAGE_KEY_PREFS = 'tyut_schedule_prefs_v1';
@@ -19,9 +24,9 @@ const state = {
   currentWeek: getTodayWeekNumber(),
   selectedWeek: 13,
   selectedDay: getTodayWeekday(), // 1..7
-  viewMode: 'week', // 'week' | 'day'
   activeCourseId: null,
-  currentCatIndex: -1,
+  customThemes: [],
+  currentThemeId: null,
   activeBgSlot: 'A',
   catQueue: []
 };
@@ -136,12 +141,21 @@ function loadPrefs() {
       showNonCurrent: false,
       showWeekend: true,
       cardOpacity: 72,
-      colorMode: 'system' // 'system' | 'light' | 'dark'
+      colorMode: 'system', // 'system' | 'light' | 'dark'
+      hiddenThemeIds: []
     };
     if (!raw) return defaults;
-    return { ...defaults, ...JSON.parse(raw) };
+    const merged = { ...defaults, ...JSON.parse(raw) };
+    if (!Array.isArray(merged.hiddenThemeIds)) merged.hiddenThemeIds = [];
+    return merged;
   } catch {
-    return { showNonCurrent: false, showWeekend: true, cardOpacity: 72, colorMode: 'system' };
+    return {
+      showNonCurrent: false,
+      showWeekend: true,
+      cardOpacity: 72,
+      colorMode: 'system',
+      hiddenThemeIds: []
+    };
   }
 }
 
@@ -194,17 +208,39 @@ const els = {
   cardOpacityRange: document.getElementById('cardOpacityRange'),
   cardOpacityValue: document.getElementById('cardOpacityValue'),
   modeBtns: document.querySelectorAll('[data-color-mode]'),
+  openGalleryBtn: document.getElementById('openGalleryBtn'),
+  gallerySummaryText: document.getElementById('gallerySummaryText'),
   exportIcsBtn: document.getElementById('exportIcsBtn'),
   resetDataBtn: document.getElementById('resetDataBtn'),
+
+  galleryModal: document.getElementById('galleryModal'),
+  galleryCountHint: document.getElementById('galleryCountHint'),
+  galleryFileInput: document.getElementById('galleryFileInput'),
+  galleryGrid: document.getElementById('galleryGrid'),
 
   toast: document.getElementById('toast')
 };
 
 // ============================================================================
-// 随机小猫背景（边缘色无缝扩图）& 日/夜间协调配色渐变引擎
+// 随机小猫背景（边缘色无缝扩图）& 自定义图库 & 日/夜间协调配色渐变引擎
 // ============================================================================
 
 const systemDarkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+function getAllThemes() {
+  return [...state.customThemes, ...CAT_THEMES];
+}
+
+function getEnabledThemes() {
+  const hidden = new Set(state.prefs.hiddenThemeIds || []);
+  const enabled = getAllThemes().filter((t) => !hidden.has(t.id));
+  return enabled.length > 0 ? enabled : CAT_THEMES;
+}
+
+function getCurrentTheme() {
+  const all = getAllThemes();
+  return all.find((t) => t.id === state.currentThemeId) || getEnabledThemes()[0] || null;
+}
 
 function getResolvedColorMode() {
   if (state.prefs.colorMode === 'light' || state.prefs.colorMode === 'dark') {
@@ -226,25 +262,38 @@ function applyCardOpacity(percent) {
   if (els.cardOpacityValue) els.cardOpacityValue.textContent = `${clamped}%`;
 }
 
-function refillCatQueue(excludeIndex) {
-  const indices = CAT_THEMES.map((_, i) => i).filter((i) => i !== excludeIndex);
-  for (let i = indices.length - 1; i > 0; i--) {
+function refillCatQueue(excludeId) {
+  const pool = getEnabledThemes()
+    .map((t) => t.id)
+    .filter((id) => id !== excludeId);
+  for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  state.catQueue = indices;
+  state.catQueue = pool;
 }
 
-function pickNextCatIndex() {
-  if (!CAT_THEMES.length) return -1;
+function pickNextTheme() {
+  const enabled = getEnabledThemes();
+  if (!enabled.length) return null;
+  const enabledMap = new Map(enabled.map((t) => [t.id, t]));
+  state.catQueue = state.catQueue.filter((id) => enabledMap.has(id));
   if (state.catQueue.length === 0) {
-    refillCatQueue(state.currentCatIndex);
+    refillCatQueue(state.currentThemeId);
   }
-  let next = state.catQueue.shift();
-  if (next === state.currentCatIndex && state.catQueue.length > 0) {
-    next = state.catQueue.shift();
+  let nextId = state.catQueue.shift();
+  if (nextId === state.currentThemeId && state.catQueue.length > 0) {
+    nextId = state.catQueue.shift();
   }
-  return next;
+  return enabledMap.get(nextId) || enabled[0];
+}
+
+function resolveThemeImageUrl(image) {
+  if (!image) return '';
+  if (image.startsWith('data:') || image.startsWith('blob:') || image.startsWith('http')) {
+    return image;
+  }
+  return new URL(image, document.baseURI).href;
 }
 
 function preloadImage(src) {
@@ -254,6 +303,11 @@ function preloadImage(src) {
     img.onerror = () => resolve(false);
     img.src = src;
   });
+}
+
+function extractRgbTriplet(colorStr, fallback) {
+  const match = String(colorStr || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  return match ? `${match[1]}, ${match[2]}, ${match[3]}` : fallback;
 }
 
 function applyThemeTokens(theme) {
@@ -267,6 +321,13 @@ function applyThemeTokens(theme) {
     if (key === '--theme-meta') continue;
     rootStyle.setProperty(key, val);
   }
+  if (!variant.tokens['--surface-rgb']) {
+    const fallbackRgb = mode === 'dark' ? '26, 24, 28' : '250, 247, 245';
+    rootStyle.setProperty(
+      '--surface-rgb',
+      extractRgbTriplet(variant.tokens['--bg-surface-strong'], fallbackRgb)
+    );
+  }
   variant.courses.forEach((c, idx) => {
     rootStyle.setProperty(`--course-${idx}-rgb`, c.rgb);
     rootStyle.setProperty(`--course-${idx}-fg`, c.fg);
@@ -279,15 +340,12 @@ function applyThemeTokens(theme) {
   }
 }
 
-async function switchToRandomCat(options = {}) {
+async function applySpecificTheme(theme, options = {}) {
+  if (!theme) return;
   const { immediate = false, notify = false } = options;
-  const nextIndex = pickNextCatIndex();
-  if (nextIndex < 0) return;
+  state.currentThemeId = theme.id;
 
-  const theme = CAT_THEMES[nextIndex];
-  state.currentCatIndex = nextIndex;
-
-  const resolvedUrl = new URL(theme.image, document.baseURI).href;
+  const resolvedUrl = resolveThemeImageUrl(theme.image);
   await preloadImage(resolvedUrl);
 
   const incoming = state.activeBgSlot === 'A' ? els.catBgB : els.catBgA;
@@ -314,9 +372,108 @@ async function switchToRandomCat(options = {}) {
   if (notify) {
     showToast(`已切换背景：${theme.name}`);
   }
+}
+
+async function switchToRandomCat(options = {}) {
+  const theme = pickNextTheme();
+  if (!theme) return;
+  await applySpecificTheme(theme, options);
 
   if (state.catQueue.length > 0) {
-    preloadImage(new URL(CAT_THEMES[state.catQueue[0]].image, document.baseURI).href);
+    const nextTheme = getAllThemes().find((t) => t.id === state.catQueue[0]);
+    if (nextTheme) preloadImage(resolveThemeImageUrl(nextTheme.image));
+  }
+}
+
+function updateGallerySummary() {
+  const total = getEnabledThemes().length;
+  const customCount = state.customThemes.length;
+  if (els.gallerySummaryText) {
+    els.gallerySummaryText.textContent = `当前共 ${total} 张可用背景（含 ${customCount} 张自定义）`;
+  }
+  if (els.galleryCountHint) {
+    els.galleryCountHint.textContent = `共 ${total} 张可用背景 · 点击任意图片立即切换`;
+  }
+}
+
+function renderGalleryModal() {
+  updateGallerySummary();
+  const hiddenSet = new Set(state.prefs.hiddenThemeIds || []);
+  const all = getAllThemes();
+  els.galleryGrid.innerHTML = '';
+
+  for (const theme of all) {
+    const isHidden = hiddenSet.has(theme.id);
+    const isCurrent = theme.id === state.currentThemeId;
+
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    if (isCurrent) item.classList.add('is-current');
+    if (isHidden) item.classList.add('is-hidden');
+
+    const img = document.createElement('img');
+    img.src = resolveThemeImageUrl(theme.image);
+    img.alt = theme.name;
+    img.loading = 'lazy';
+    item.appendChild(img);
+
+    const badge = document.createElement('span');
+    badge.className = 'gallery-item-badge';
+    badge.textContent = theme.isCustom ? `自定义·${theme.name}` : theme.name;
+    item.appendChild(badge);
+
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    if (theme.isCustom) {
+      actionBtn.className = 'gallery-item-action is-delete';
+      actionBtn.textContent = '删除';
+      actionBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await deleteCustomTheme(theme.id);
+        state.customThemes = state.customThemes.filter((t) => t.id !== theme.id);
+        state.catQueue = [];
+        if (state.currentThemeId === theme.id) {
+          await switchToRandomCat();
+        }
+        renderGalleryModal();
+        showToast('已删除自定义图片');
+      });
+    } else {
+      actionBtn.className = 'gallery-item-action';
+      actionBtn.textContent = isHidden ? '启用' : '隐藏';
+      actionBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextHidden = new Set(state.prefs.hiddenThemeIds || []);
+        if (nextHidden.has(theme.id)) {
+          nextHidden.delete(theme.id);
+        } else {
+          if (getEnabledThemes().length <= 1) {
+            showToast('至少需要保留 1 张可用背景');
+            return;
+          }
+          nextHidden.add(theme.id);
+        }
+        state.prefs.hiddenThemeIds = [...nextHidden];
+        savePrefs();
+        state.catQueue = [];
+        if (nextHidden.has(state.currentThemeId)) {
+          switchToRandomCat();
+        }
+        renderGalleryModal();
+      });
+    }
+    item.appendChild(actionBtn);
+
+    item.addEventListener('click', async () => {
+      if (isHidden) {
+        state.prefs.hiddenThemeIds = (state.prefs.hiddenThemeIds || []).filter((id) => id !== theme.id);
+        savePrefs();
+      }
+      await applySpecificTheme(theme, { notify: true });
+      renderGalleryModal();
+    });
+
+    els.galleryGrid.appendChild(item);
   }
 }
 
@@ -912,7 +1069,47 @@ function bindEvents() {
     els.toggleWeekend.checked = state.prefs.showWeekend;
     applyCardOpacity(state.prefs.cardOpacity);
     syncModeButtons();
+    updateGallerySummary();
     els.settingsModal.hidden = false;
+  });
+
+  els.openGalleryBtn.addEventListener('click', () => {
+    els.settingsModal.hidden = true;
+    renderGalleryModal();
+    els.galleryModal.hidden = false;
+  });
+
+  els.galleryFileInput.addEventListener('change', async () => {
+    const files = [...(els.galleryFileInput.files || [])].filter((f) =>
+      f.type.startsWith('image/')
+    );
+    els.galleryFileInput.value = '';
+    if (!files.length) return;
+
+    showToast(`正在处理 ${files.length} 张图片并匹配配色…`);
+    let added = 0;
+    let firstAdded = null;
+    for (const file of files) {
+      try {
+        const theme = await processUploadedImage(file, state.customThemes.length + 1);
+        state.customThemes.unshift(theme);
+        if (!firstAdded) firstAdded = theme;
+        added++;
+      } catch {
+        // 跳过无法解码的异常文件
+      }
+    }
+
+    if (added > 0) {
+      state.catQueue = [];
+      if (firstAdded) {
+        await applySpecificTheme(firstAdded);
+      }
+      renderGalleryModal();
+      showToast(`已成功添加 ${added} 张背景图`);
+    } else {
+      showToast('图片解析失败，请换一张重试');
+    }
   });
 
   // 关闭弹窗
@@ -923,7 +1120,7 @@ function bindEvents() {
     });
   });
 
-  [els.detailModal, els.editorModal, els.settingsModal].forEach((backdrop) => {
+  [els.detailModal, els.editorModal, els.settingsModal, els.galleryModal].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.hidden = true;
     });
@@ -969,13 +1166,13 @@ function bindEvents() {
       state.prefs.colorMode = btn.dataset.colorMode;
       savePrefs();
       syncModeButtons();
-      applyThemeTokens(CAT_THEMES[state.currentCatIndex]);
+      applyThemeTokens(getCurrentTheme());
     });
   });
 
   systemDarkMedia.addEventListener('change', () => {
     if (state.prefs.colorMode === 'system') {
-      applyThemeTokens(CAT_THEMES[state.currentCatIndex]);
+      applyThemeTokens(getCurrentTheme());
     }
   });
 
@@ -1020,13 +1217,19 @@ function registerServiceWorker() {
   }
 }
 
-initEditorControls();
-bindEvents();
-applyCardOpacity(state.prefs.cardOpacity);
-syncModeButtons();
-switchToRandomCat({ immediate: true });
-renderAll();
-registerServiceWorker();
+async function bootstrap() {
+  initEditorControls();
+  bindEvents();
+  applyCardOpacity(state.prefs.cardOpacity);
+  syncModeButtons();
+  state.customThemes = await loadCustomThemes();
+  updateGallerySummary();
+  await switchToRandomCat({ immediate: true });
+  renderAll();
+  registerServiceWorker();
+}
+
+bootstrap();
 
 // 每分钟刷新一次顶部「上课中/下节课」状态条
 setInterval(renderNextClassBar, 60000);

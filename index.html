@@ -17,9 +17,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 
   <!-- 主题变量（后续定制配色和风格只需修改 theme.css） -->
-  <link rel="stylesheet" href="./styles/theme.css?v=7" />
+  <link rel="stylesheet" href="./styles/theme.css?v=8" />
   <!-- 结构与布局样式 -->
-  <link rel="stylesheet" href="./styles/layout.css?v=7" />
+  <link rel="stylesheet" href="./styles/layout.css?v=8" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -209,6 +209,14 @@
 
         <div class="setting-divider"></div>
 
+        <button id="openGalleryBtn" class="setting-action-btn" type="button">
+          <div>
+            <div class="setting-title">自定义背景图库</div>
+            <div id="gallerySummaryText" class="setting-desc">从相册添加更多背景图，自动匹配边缘扩图与配色</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+
         <button id="exportIcsBtn" class="setting-action-btn" type="button">
           <div>
             <div class="setting-title">导出为 iOS 日历 (.ics)</div>
@@ -233,9 +241,30 @@
     </div>
   </div>
 
+  <!-- 自定义背景图库弹窗 -->
+  <div id="galleryModal" class="sheet-backdrop" hidden>
+    <div class="sheet-panel sheet-panel-tall" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="galleryTitle" class="sheet-title">自定义背景图库</h2>
+          <div id="galleryCountHint" class="gallery-subtitle">共 17 张可用背景 · 点击任意图片立即切换</div>
+        </div>
+        <button class="sheet-close" type="button" data-close-modal="galleryModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="gallery-toolbar">
+        <label class="btn btn-primary gallery-upload-btn">
+          <span>+ 从相册添加图片（可多选）</span>
+          <input id="galleryFileInput" type="file" accept="image/*" multiple hidden />
+        </label>
+      </div>
+      <div id="galleryGrid" class="sheet-body gallery-grid"></div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./js/app.js?v=7"></script>
+  <script type="module" src="./js/app.js?v=8"></script>
 </body>
 </html>

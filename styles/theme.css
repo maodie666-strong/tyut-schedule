@@ -44,6 +44,7 @@
 
   /* 基础背景与磨砂表面 */
   --bg-page: #f1e9e5;
+  --surface-rgb: 250, 247, 245;
   --bg-surface: rgba(248, 244, 241, 0.72);
   --bg-surface-strong: rgba(250, 247, 245, 0.84);
   --bg-subtle: rgba(240, 232, 226, 0.78);
@@ -117,6 +118,7 @@
 }
 
 :root[data-theme="dark"] {
+  --surface-rgb: 26, 24, 28;
   --bg-backdrop: rgba(0, 0, 0, 0.58);
   --divider-noon: rgba(248, 113, 113, 0.65);
   --danger: #f87171;
