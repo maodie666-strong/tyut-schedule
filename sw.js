@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tyut-schedule-v10';
+const CACHE_NAME = 'tyut-schedule-v11';
 const ASSETS = [
   './',
   './index.html',

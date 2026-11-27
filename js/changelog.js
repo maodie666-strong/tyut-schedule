@@ -4,9 +4,17 @@
  * 仅在有未读版本时于「⋮」菜单显示克制的小圆点，绝不自动弹屏打扰。
  */
 
-export const APP_VERSION = 'v1.4';
+export const APP_VERSION = 'v1.4.1';
 
 export const CHANGELOG = [
+  {
+    version: 'v1.4.1',
+    date: '2026-11-27',
+    title: '补充安卓端添加到桌面说明',
+    items: [
+      '在设置菜单底部补充了 Android 安卓手机的安装/添加到主屏幕指引（含微信内跳转浏览器提示）'
+    ]
+  },
   {
     version: 'v1.4',
     date: '2026-11-27',
