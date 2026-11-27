@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tyut-schedule-v11';
+const CACHE_NAME = 'tyut-schedule-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -50,11 +50,17 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first：在线优先拉取最新文件，离线时回退到缓存
+// Network-first（对代码/页面使用 no-cache 绕过 GitHub Pages 10分钟 HTTP 缓存，离线时回退到缓存）
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const isMedia = /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(url.pathname);
+  const fetchReq = isMedia
+    ? event.request
+    : new Request(event.request, { cache: 'no-cache' });
+
   event.respondWith(
-    fetch(event.request)
+    fetch(fetchReq)
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();
