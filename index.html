@@ -17,9 +17,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 
   <!-- 主题变量（后续定制配色和风格只需修改 theme.css） -->
-  <link rel="stylesheet" href="./styles/theme.css?v=6" />
+  <link rel="stylesheet" href="./styles/theme.css?v=7" />
   <!-- 结构与布局样式 -->
-  <link rel="stylesheet" href="./styles/layout.css?v=6" />
+  <link rel="stylesheet" href="./styles/layout.css?v=7" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -37,20 +37,11 @@
     <header class="app-header">
       <div class="header-row">
         <div class="header-left">
-          <button id="weekPickerBtn" class="week-title-btn" type="button" aria-label="切换周次">
-            <span id="weekTitleText">第13周</span>
-            <svg class="icon-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
+          <h1 id="weekTitleText" class="week-title">第13周</h1>
           <span id="currentWeekBadge" class="status-pill" hidden>本周</span>
         </div>
 
         <div class="header-right">
-          <div class="segmented-control" role="tablist" aria-label="视图切换">
-            <button id="viewDayBtn" class="seg-btn" type="button" role="tab" aria-selected="false">日</button>
-            <button id="viewWeekBtn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">周</button>
-          </div>
           <button id="shuffleCatBtn" class="icon-btn cat-shuffle-btn" type="button" aria-label="随机换一只小猫" title="随机换一只小猫">
             <span aria-hidden="true">🐱</span>
           </button>
@@ -76,20 +67,13 @@
       <div id="nextClassBar" class="next-class-bar"></div>
     </header>
 
-    <!-- 主内容区域：周视图 / 日视图 -->
+    <!-- 主内容区域：周课表 -->
     <main id="mainContent" class="main-content">
-      <!-- 周视图 -->
       <section id="weekView" class="week-view" aria-label="周课表">
         <div id="weekdayHeader" class="weekday-header"></div>
         <div id="timetableScroll" class="timetable-scroll">
           <div id="timetableGrid" class="timetable-grid"></div>
         </div>
-      </section>
-
-      <!-- 日视图 -->
-      <section id="dayView" class="day-view" aria-label="日课表" hidden>
-        <div id="dayTabs" class="day-tabs"></div>
-        <div id="dayCourseList" class="day-course-list"></div>
       </section>
     </main>
 
@@ -252,6 +236,6 @@
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./js/app.js?v=6"></script>
+  <script type="module" src="./js/app.js?v=7"></script>
 </body>
 </html>

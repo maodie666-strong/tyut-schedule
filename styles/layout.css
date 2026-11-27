@@ -156,26 +156,12 @@ button {
   min-width: 0;
 }
 
-.week-title-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.week-title {
+  margin: 0;
   font-size: 19px;
   font-weight: 700;
   color: var(--text-primary);
-  padding: 4px 6px;
-  margin-left: -6px;
-  border-radius: var(--radius-sm);
-}
-
-.week-title-btn:active {
-  background: var(--bg-subtle);
-}
-
-.icon-chevron {
-  width: 18px;
-  height: 18px;
-  color: var(--text-secondary);
+  line-height: 1.25;
 }
 
 .status-pill {
@@ -388,7 +374,6 @@ button {
   justify-content: center;
   padding: 6px 2px;
   gap: 2px;
-  cursor: pointer;
 }
 
 .weekday-cell .w-name {

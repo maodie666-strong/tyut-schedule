@@ -157,11 +157,8 @@ const els = {
   catBgA: document.getElementById('catBgA'),
   catBgB: document.getElementById('catBgB'),
   shuffleCatBtn: document.getElementById('shuffleCatBtn'),
-  weekPickerBtn: document.getElementById('weekPickerBtn'),
   weekTitleText: document.getElementById('weekTitleText'),
   currentWeekBadge: document.getElementById('currentWeekBadge'),
-  viewDayBtn: document.getElementById('viewDayBtn'),
-  viewWeekBtn: document.getElementById('viewWeekBtn'),
   addCourseBtn: document.getElementById('addCourseBtn'),
   moreBtn: document.getElementById('moreBtn'),
   weekStrip: document.getElementById('weekStrip'),
@@ -170,9 +167,6 @@ const els = {
   weekdayHeader: document.getElementById('weekdayHeader'),
   timetableScroll: document.getElementById('timetableScroll'),
   timetableGrid: document.getElementById('timetableGrid'),
-  dayView: document.getElementById('dayView'),
-  dayTabs: document.getElementById('dayTabs'),
-  dayCourseList: document.getElementById('dayCourseList'),
   backToCurrentBtn: document.getElementById('backToCurrentBtn'),
 
   detailModal: document.getElementById('detailModal'),
@@ -345,16 +339,7 @@ function renderAll() {
   renderHeader();
   renderWeekStrip();
   renderNextClassBar();
-
-  if (state.viewMode === 'week') {
-    els.weekView.hidden = false;
-    els.dayView.hidden = true;
-    renderWeekView();
-  } else {
-    els.weekView.hidden = true;
-    els.dayView.hidden = false;
-    renderDayView();
-  }
+  renderWeekView();
 
   const isViewingCurrent = state.selectedWeek === state.currentWeek;
   const currentInRange =
@@ -366,11 +351,6 @@ function renderAll() {
 function renderHeader() {
   els.weekTitleText.textContent = `第${state.selectedWeek}周`;
   els.currentWeekBadge.hidden = state.selectedWeek !== state.currentWeek;
-
-  els.viewDayBtn.classList.toggle('is-active', state.viewMode === 'day');
-  els.viewDayBtn.setAttribute('aria-selected', String(state.viewMode === 'day'));
-  els.viewWeekBtn.classList.toggle('is-active', state.viewMode === 'week');
-  els.viewWeekBtn.setAttribute('aria-selected', String(state.viewMode === 'week'));
 }
 
 function renderWeekStrip() {
@@ -492,11 +472,6 @@ function renderWeekView() {
       <span class="w-name">${WEEKDAYS[d - 1]}</span>
       <span class="w-date">${formatMonthDay(date)}</span>
     `;
-    cell.addEventListener('click', () => {
-      state.selectedDay = d;
-      state.viewMode = 'day';
-      renderAll();
-    });
     els.weekdayHeader.appendChild(cell);
   }
 
@@ -917,22 +892,6 @@ function bindSwipeGestures() {
 }
 
 function bindEvents() {
-  els.viewDayBtn.addEventListener('click', () => {
-    state.viewMode = 'day';
-    renderAll();
-  });
-
-  els.viewWeekBtn.addEventListener('click', () => {
-    state.viewMode = 'week';
-    renderAll();
-  });
-
-  els.weekPickerBtn.addEventListener('click', () => {
-    // 快速循环或聚焦周次条
-    els.weekStrip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    showToast('可点击上方周次条或左右滑动切换周次');
-  });
-
   els.backToCurrentBtn.addEventListener('click', () => {
     state.selectedDay = getTodayWeekday();
     if (state.selectedWeek !== state.currentWeek) {
